@@ -83,39 +83,6 @@ flutter run -d chrome
 3. **Automated Verification:** Before submitting pull requests, run:
    - Backend: `npm test` and `npm run build`
    - Frontend: `flutter analyze` and `flutter test`
-
----
-
-You are an autonomous software-development agent.
-
-Your responsibility is to **design, implement, test, debug, and document the complete Pill Proof application** described in this README.
-
-Do not stop after generating boilerplate.
-
-Do not only create UI mockups.
-
-Do not leave major functionality as TODOs.
-
-Build a functional end-to-end prototype that can:
-
-1. Register/login users.
-2. Add medicines.
-3. Scan or manually enter medicine information.
-4. Search the verified medicine database.
-5. Display a verification/status result.
-6. Record prescribed medication information.
-7. Track intake events.
-8. Maintain medication history.
-9. Detect when recorded intake reaches/exceeds the user-entered prescribed limit.
-10. Generate local reminders/awareness alerts.
-11. Allow users/caregivers to manage medications.
-12. Persist data securely in MongoDB Atlas through a backend API.
-13. Work on Android.
-14. Have a polished, presentation-ready UI.
-15. Include sample/demo medicine data so the application can be demonstrated without external pharmaceutical integrations.
-
-If a requirement is ambiguous, choose the safest, simplest, maintainable implementation that satisfies the product goal and document the decision.
-
 ---
 
 # 2. PRODUCT OVERVIEW
