@@ -93,15 +93,35 @@ export class SqliteVerifyController {
         medicine = nameStmt.get(`%${req.body.name}%`);
       }
 
+      // Helper to check expiration date string
+      const checkIsExpired = (dateStr?: string | null): boolean => {
+        if (!dateStr) return false;
+        const exp = new Date(dateStr);
+        return !isNaN(exp.getTime()) && exp < new Date();
+      };
+
       if (!medicine) {
-        res.status(404).json({
-          success: false,
-          status: 'NO_MATCH',
-          message: `GTIN / Medicine not found in verification database: ${gtin || rawPayload}`,
+        const unknownExpired = checkIsExpired(expiryDate);
+        const status = unknownExpired ? 'EXPIRED' : 'NO_MATCH';
+        const identifier = gtin || rawPayload || req.body.name || 'unknown';
+        const message = unknownExpired
+          ? `WARNING: Medicine expired on ${expiryDate} and was not found in the verification database: ${identifier}. Do not consume.`
+          : `No matching verified record was found in the database for: ${identifier}.`;
+
+        res.status(200).json({
+          success: true,
+          status,
+          message,
           parsedGs1: parsed,
           data: {
-            status: 'NO_MATCH',
-            message: `GTIN / Medicine not found in verification database: ${gtin || rawPayload}`,
+            status,
+            message,
+            parsedGs1: {
+              rawPayload,
+              gtin: parsed.gtin || gtin,
+              batchNumber: parsed.batchNumber || batchNumber,
+              expiryDate: parsed.expiryDate || expiryDate,
+            },
           },
         });
         return;
@@ -124,28 +144,26 @@ export class SqliteVerifyController {
       }
 
       // Check expiration
-      let isExpired = false;
       const checkExpiry = expiryDate || matchedBatch?.expiry_date;
-      if (checkExpiry) {
-        const exp = new Date(checkExpiry);
-        if (!isNaN(exp.getTime()) && exp < new Date()) {
-          isExpired = true;
-        }
-      }
+      const isExpired = checkIsExpired(checkExpiry);
 
-      const isGtinMatch = gtin && (
-        gtin === medicine.gtin ||
-        gtin.padStart(14, '0') === medicine.gtin ||
-        gtin.replace(/^0+/, '') === medicine.gtin.replace(/^0+/, '')
+      const isGtinMatch = Boolean(
+        gtin && (
+          gtin === medicine.gtin ||
+          gtin.padStart(14, '0') === medicine.gtin ||
+          gtin.replace(/^0+/, '') === medicine.gtin.replace(/^0+/, '')
+        )
       );
 
-      const isVerified = (matchedBatch !== null && !isExpired) || (isGtinMatch && !isExpired) || (!isExpired && medicine !== null);
+      // If a batch number was supplied, it must match a recorded batch to be VERIFIED.
+      const hasBatchMismatch = Boolean(batchNumber && !matchedBatch);
+      const isVerified = !isExpired && !hasBatchMismatch && (matchedBatch !== null || isGtinMatch);
 
       const status = isExpired ? 'EXPIRED' : (isVerified ? 'VERIFIED' : 'REVIEW');
       const message = isExpired
         ? `WARNING: Medicine expired on ${checkExpiry}. Do not consume.`
         : isVerified
-          ? `VERIFIED: Genuine ${medicine.name} manufactured by ${medicine.manufacturer}.`
+          ? `Verified against the available Pill Proof database: ${medicine.name} (${medicine.manufacturer}). Note: copied QR codes cannot be detected from static records alone.`
           : `REVIEW: Medicine registered in catalog, but batch ${batchNumber || 'unknown'} requires manual pharmacist check.`;
 
       res.status(200).json({

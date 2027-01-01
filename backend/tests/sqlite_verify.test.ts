@@ -56,13 +56,22 @@ describe('SQLite Medicines & GS1 QR Verification Tests', () => {
     expect(res.body.status).toBe('EXPIRED');
   });
 
-  it('POST /api/verify should return 404 for unknown GTIN', async () => {
+  it('POST /api/verify should return 200 with NO_MATCH for unknown GTIN', async () => {
     const res = await request(app)
       .post('/api/verify')
       .send({ payload: '(01)99999999999999(10)FAKE123(17)280101' });
 
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(200);
     expect(res.body.status).toBe('NO_MATCH');
+  });
+
+  it('POST /api/verify should return 200 with EXPIRED for unknown GTIN with past expiry', async () => {
+    const res = await request(app)
+      .post('/api/verify')
+      .send({ payload: '(01)99999999999999(10)FAKE123(17)200101' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('EXPIRED');
   });
 });
 

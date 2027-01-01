@@ -19,11 +19,12 @@ class VerificationState {
   VerificationState copyWith({
     bool? isLoading,
     VerificationResultModel? result,
+    bool clearResult = false,
     String? errorMessage,
   }) {
     return VerificationState(
       isLoading: isLoading ?? this.isLoading,
-      result: result ?? this.result,
+      result: clearResult ? null : (result ?? this.result),
       errorMessage: errorMessage,
     );
   }
@@ -43,7 +44,7 @@ class VerificationNotifier extends Notifier<VerificationState> {
     String? manufacturer,
     String? expiryDate,
   }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true, clearResult: true, errorMessage: null);
     try {
       final repo = ref.read(verificationRepositoryProvider);
       final result = await repo.verifyMedicine(
@@ -56,7 +57,7 @@ class VerificationNotifier extends Notifier<VerificationState> {
       );
       state = state.copyWith(isLoading: false, result: result);
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(isLoading: false, clearResult: true, errorMessage: e.toString());
     }
   }
 
